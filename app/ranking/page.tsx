@@ -1,15 +1,19 @@
 import Link from "next/link";
-import { createSupabaseClient, type LeaderboardEntry } from "@/lib/supabase";
+import { createSupabaseClient, type Drink, type LeaderboardEntry } from "@/lib/supabase";
 import { getCurrentProfile } from "@/lib/get-profile";
 import { Leaderboard } from "@/app/ranking/leaderboard";
 import { Button } from "@/components/ui/button";
 
 export default async function RankingPage() {
-  const [profile, { data: entries }] = await Promise.all([
+  const supabase = createSupabaseClient();
+  const [profile, { data: entries }, { data: drinks }] = await Promise.all([
     getCurrentProfile(),
-    createSupabaseClient()
-      .from("leaderboard")
-      .select("*") as unknown as Promise<{ data: LeaderboardEntry[] | null }>,
+    supabase.from("leaderboard").select("*") as unknown as Promise<{
+      data: LeaderboardEntry[] | null;
+    }>,
+    supabase.from("drinks").select("*") as unknown as Promise<{
+      data: Drink[] | null;
+    }>,
   ]);
 
   return (
@@ -28,7 +32,7 @@ export default async function RankingPage() {
           )}
         </div>
 
-        <Leaderboard initialEntries={entries ?? []} />
+        <Leaderboard initialEntries={entries ?? []} drinks={drinks ?? []} />
       </div>
     </div>
   );
