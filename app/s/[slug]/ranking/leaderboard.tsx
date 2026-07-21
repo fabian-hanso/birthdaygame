@@ -6,14 +6,16 @@ import { createSupabaseClient, type Drink, type LeaderboardEntry } from "@/lib/s
 import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { ProfileBreakdownDialog } from "@/app/ranking/profile-breakdown-dialog";
+import { ProfileBreakdownDialog } from "@/app/s/[slug]/ranking/profile-breakdown-dialog";
 
 const MEDALS = ["🥇", "🥈", "🥉"];
 
 export function Leaderboard({
+  sessionId,
   initialEntries,
   drinks,
 }: {
+  sessionId: string;
   initialEntries: LeaderboardEntry[];
   drinks: Drink[];
 }) {
@@ -35,15 +37,23 @@ export function Leaderboard({
     const supabase = createSupabaseClient();
 
     async function refresh() {
-      const { data } = await supabase.from("leaderboard").select("*");
+      const { data } = await supabase
+        .from("leaderboard")
+        .select("*")
+        .eq("session_id", sessionId);
       if (data) setEntries(data as LeaderboardEntry[]);
     }
 
     const channel = supabase
-      .channel("drink_logs_changes")
+      .channel(`drink_logs_changes_${sessionId}`)
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "drink_logs" },
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "drink_logs",
+          filter: `session_id=eq.${sessionId}`,
+        },
         (payload) => {
           const profileId = payload.new.profile_id as string;
           const drinkId = payload.new.drink_id as string;
@@ -59,7 +69,12 @@ export function Leaderboard({
       )
       .on(
         "postgres_changes",
-        { event: "DELETE", schema: "public", table: "drink_logs" },
+        {
+          event: "DELETE",
+          schema: "public",
+          table: "drink_logs",
+          filter: `session_id=eq.${sessionId}`,
+        },
         () => {
           refresh();
         }
@@ -69,7 +84,7 @@ export function Leaderboard({
     return () => {
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [sessionId]);
 
   if (entries.length === 0) {
     return (

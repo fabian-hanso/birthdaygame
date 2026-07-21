@@ -1,8 +1,8 @@
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { getCurrentProfile } from "@/lib/get-profile";
+import { getCurrentProfile, getSessionBySlug } from "@/lib/get-session";
 import { createSupabaseClient, type Drink } from "@/lib/supabase";
-import { DrinkGrid } from "@/app/drinks/drink-grid";
+import { DrinkGrid } from "@/app/s/[slug]/drinks/drink-grid";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
@@ -12,18 +12,31 @@ type RecentLog = {
   drinks: { name: string; emoji: string } | null;
 };
 
-export default async function DrinksPage() {
-  const profile = await getCurrentProfile();
+export default async function DrinksPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+
+  const session = await getSessionBySlug(slug);
+  if (!session) {
+    notFound();
+  }
+
+  const profile = await getCurrentProfile(slug, session.id);
   if (!profile) {
-    redirect("/");
+    redirect(`/s/${slug}`);
   }
 
   const supabase = createSupabaseClient();
 
   const [{ data: drinks }, { data: recentLogs }, { count }] = await Promise.all([
-    supabase.from("drinks").select("*").order("sort_order") as unknown as Promise<{
-      data: Drink[] | null;
-    }>,
+    supabase
+      .from("drinks")
+      .select("*")
+      .eq("session_id", session.id)
+      .order("sort_order") as unknown as Promise<{ data: Drink[] | null }>,
     supabase
       .from("drink_logs")
       .select("id, created_at, drinks(name, emoji)")
@@ -49,7 +62,7 @@ export default async function DrinksPage() {
             </div>
           </div>
           <Button
-            render={<Link href="/ranking" />}
+            render={<Link href={`/s/${slug}/ranking`} />}
             variant="outline"
             className="h-11 touch-manipulation px-4"
           >
@@ -58,6 +71,7 @@ export default async function DrinksPage() {
         </div>
 
         <DrinkGrid
+          slug={slug}
           drinks={drinks ?? []}
           totalCount={count ?? 0}
           recentLogs={(recentLogs ?? []).map((log) => ({

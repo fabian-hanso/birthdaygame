@@ -22,8 +22,14 @@ function SubmitButton() {
   );
 }
 
-export function OnboardingForm({ takenAvatars }: { takenAvatars: string[] }) {
-  const [state, formAction] = useActionState(createProfile, {});
+export function OnboardingForm({
+  slug,
+  takenAvatars,
+}: {
+  slug: string;
+  takenAvatars: string[];
+}) {
+  const [state, formAction] = useActionState(createProfile.bind(null, slug), {});
   const taken = new Set(takenAvatars);
 
   return (

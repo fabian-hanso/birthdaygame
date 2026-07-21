@@ -52,10 +52,12 @@ function timeAgo(iso: string) {
 }
 
 export function DrinkGrid({
+  slug,
   drinks,
   totalCount,
   recentLogs,
 }: {
+  slug: string;
   drinks: Drink[];
   totalCount: number;
   recentLogs: RecentLog[];
@@ -71,14 +73,14 @@ export function DrinkGrid({
 
       <div className="grid grid-cols-3 gap-3">
         {drinks.map((drink) => (
-          <form key={drink.id} action={logDrink.bind(null, drink.id)}>
+          <form key={drink.id} action={logDrink.bind(null, slug, drink.id)}>
             <DrinkButton drink={drink} />
           </form>
         ))}
       </div>
 
       {totalCount > 0 && (
-        <form action={undoLastDrink} className="text-center">
+        <form action={undoLastDrink.bind(null, slug)} className="text-center">
           <UndoButton />
         </form>
       )}
